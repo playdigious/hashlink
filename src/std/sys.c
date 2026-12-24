@@ -87,12 +87,6 @@ typedef uchar pchar;
 #	include <mach-o/dyld.h>
 #endif
 
-#ifdef HL_ANDROID
-#	include <AndroidUtils.h>
-#	include <android_utils.h>
-#	include <SDL.h>
-#endif
-
 #ifndef CLK_TCK
 #	define CLK_TCK	100
 #endif
@@ -159,9 +153,7 @@ HL_PRIM int hl_sys_set_flags( int flags ) {
 
 HL_PRIM void hl_sys_print( vbyte *msg ) {
 	hl_blocking(true);
-#if defined(HL_ANDROID)
-	LOG_ANDROID_FMT("Print : %s", hl_to_utf8(msg));
-#elif defined(HL_XBO) || defined(HL_XBS)
+#if defined(HL_XBO) || defined(HL_XBS)
 	OutputDebugStringW((LPCWSTR)msg);
 #else
 #	ifdef HL_WIN_DESKTOP
@@ -189,15 +181,8 @@ HL_PRIM void hl_sys_profile_event( int code, vbyte *data, int dataLen ) {
 }
 
 HL_PRIM void hl_sys_exit( int code ) {
-#if defined(HL_ANDROID) //do not call exit() on Android, it is considered as a process interruption (crash)
-	JNIEnv *env = getEnv();
-	struct jcallBundle sysExit = getClassStaticMethod(env, "com/playdigious/deadcells/mobile/Utils", "jniExit", "(I)V");
-	(*env)->CallStaticVoidMethod(env, sysExit.classCalled, sysExit.methID, code);
-	(*env)->DeleteLocalRef(env, sysExit.classCalled);
-#else
 	if( f_before_exit ) ((void(*)())f_before_exit)();
 	exit(code);
-#endif
 }
 
 #ifdef HL_DEBUG_REPRO
